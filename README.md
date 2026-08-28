@@ -58,7 +58,10 @@ tidewrack/
 ├── data/dialogue/
 │   └── keeper_intro.json     # the keeper's-log conversation
 ├── assets/{sprites,audio,fonts}/   # placeholder art for now
-├── tests/validate_dialogue.py      # engine-free dialogue-graph checker
+├── tests/
+│   ├── validate_dialogue.py        # engine-free dialogue-graph checker
+│   ├── validate_save_migration.py  # engine-free save-migration checker
+│   └── fixtures/                   # sample save files for the above
 └── docs/                     # GDD, narrative bible, milestones, credits
 ```
 
@@ -91,11 +94,30 @@ Any node can set story flags via `"set_flag"`, which `GameState` persists.
 # Validate every dialogue graph (targets resolve, has an ending, no orphans)
 python3 tests/validate_dialogue.py
 
+# Validate GameState's save-version migration path against sample saves
+python3 tests/validate_save_migration.py
+
 # In-engine checks (requires Godot on PATH)
 godot --headless --path . --check-only   # parse all scripts
 ```
 
 > The GDScript in this build was authored without a local Godot install, so it
-> has been checked statically and via the dialogue validator, **not** yet run in
-> the engine. First engine open may surface minor fixups — tracked in the issue
-> list.
+> has been checked statically and via the dialogue/save validators, **not**
+> yet run in the engine. First engine open may surface minor fixups — tracked
+> in the issue list.
+
+### Manual QA checklist
+
+A couple of fixes touch runtime input/UI timing that only the two validators
+above can't cover without Godot itself. Once you have an engine open:
+
+- **Save migration (issue #13):** drop one of `tests/fixtures/save_*.json` in
+  as `user://save.json`, hit *Continue* from the title screen, and confirm the
+  keeper resumes with the right flags/scene instead of a corrupt or reset
+  state. `save_legacy_no_version.json` and `save_malformed_flags.json` are the
+  interesting ones — they simulate saves from before this migration path
+  existed.
+- **Dialogue choice debounce (issue #5):** open the radio or logbook
+  conversation and mash Enter through a choice line as the typewriter effect
+  finishes. Confirm no choice gets auto-selected before the buttons are
+  visibly enabled — you should always see the options before one fires.

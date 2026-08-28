@@ -1,0 +1,9 @@
+{
+	"version": 1,
+	"scene": "res://scenes/game.tscn",
+	"flags": {
+		"believer": true,
+		"trusted_edith": true,
+		"radioed_tom": true
+	}
+}

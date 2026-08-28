@@ -1,0 +1,6 @@
+{
+	"scene": "res://scenes/game.tscn",
+	"flags": {
+		"skeptic": true
+	}
+}
