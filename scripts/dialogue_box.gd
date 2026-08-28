@@ -6,6 +6,10 @@ extends CanvasLayer
 ## choice nodes show a button per option.
 
 const TEXT_SPEED := 45.0  # characters per second for the typewriter effect
+const CHOICE_INPUT_GUARD := 0.15  # seconds choice buttons ignore input after
+                                   # appearing, so a held/mashed Enter that
+                                   # just fast-typed the line can't also
+                                   # select a choice on the same beat (#5)
 
 var _root: PanelContainer
 var _speaker_label: Label
@@ -17,6 +21,7 @@ var _full_text: String = ""
 var _revealed: float = 0.0
 var _typing: bool = false
 var _has_choices: bool = false
+var _line_token: int = 0  # bumped on every _on_line; invalidates stale guard timers
 
 
 func _ready() -> void:
@@ -72,6 +77,7 @@ func _on_started() -> void:
 
 
 func _on_line(speaker: String, text: String, choices: Array) -> void:
+	_line_token += 1
 	_speaker_label.text = speaker
 	_speaker_label.visible = speaker != ""
 	_full_text = text
@@ -104,12 +110,26 @@ func _process(delta: float) -> void:
 
 
 func _on_text_complete() -> void:
-	if _has_choices:
-		for child in _choice_box.get_children():
-			(child as Button).disabled = false
-		# Focus the first choice for keyboard/controller navigation.
-		if _choice_box.get_child_count() > 0:
-			(_choice_box.get_child(0) as Button).grab_focus()
+	if not _has_choices:
+		return
+	# Don't enable the buttons this same frame: a held/mashed Enter that just
+	# fast-forwarded (or advanced into) this line could otherwise land on the
+	# newly-focused button and select a choice the player never consciously
+	# saw. Wait out a short guard window first. (#5)
+	var token := _line_token
+	get_tree().create_timer(CHOICE_INPUT_GUARD).timeout.connect(_unlock_choices.bind(token))
+
+
+func _unlock_choices(token: int) -> void:
+	# The line may have moved on (or ended) while this timer was pending —
+	# a stale timer must never touch a newer line's buttons.
+	if token != _line_token or not _has_choices:
+		return
+	for child in _choice_box.get_children():
+		(child as Button).disabled = false
+	# Focus the first choice for keyboard/controller navigation.
+	if _choice_box.get_child_count() > 0:
+		(_choice_box.get_child(0) as Button).grab_focus()
 
 
 func _unhandled_input(event: InputEvent) -> void:

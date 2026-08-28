@@ -1,0 +1,8 @@
+{
+	"version": 99,
+	"scene": "res://scenes/game.tscn",
+	"flags": {
+		"believer": true
+	},
+	"visited_lamp_room": true
+}
